@@ -40,6 +40,8 @@ make apk                             # release APK
 
 > ⚠️ **重要**：`flutter run` / `flutter build apk` 不会自动构建 AAR。如果跳过 `make server-aar`，app 能安装但内嵌 Go server 无法启动（表现为同步功能不可用）。
 
+Android 构建关闭了 Kotlin 增量编译，以避免 Windows 上项目与 Pub 缓存位于不同盘符时出现 `this and base files have different roots`。这只影响构建速度，不影响 APK 的运行。
+
 > Windows 构建：`make server-windows` 需要手动 `sed` + `dlltool` 后处理，建议在 Linux/WSL 下开发。
 
 ## 代码结构速览

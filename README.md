@@ -18,7 +18,7 @@ Pho - 一个用于查看和上传照片的无服务端应用
 
 **Pro 版**（含全部功能，需付费）：
 - [App Store](https://apps.apple.com/cn/app/pho-%E5%90%8C%E6%AD%A5%E7%85%A7%E7%89%87%E5%88%B0nas-%E7%BD%91%E7%9B%98/id6451428709) — iOS 版，支持 AES 加密、并行上传、筛选器、百度网盘等
-- [Google Play](https://play.google.com/store/apps/details?id=com.fregie.pho) — Android 版，支持 AES 加密、并行上传、筛选器、百度网盘等
+- [Google Play](https://play.google.com/store/apps/details?id=com.guevaraya.pho) — Android 版，支持 AES 加密、并行上传、筛选器、百度网盘等
 
 > 开源仓库仅提供 APK 下载。iOS 用户请前往 App Store、Android 用户请前往 Google Play 下载 Pro 版（支持免费试用基础功能后购买 Pro）。
 
@@ -29,7 +29,9 @@ Pho - 一个用于查看和上传照片的无服务端应用
 ### 功能
 * 本地照片查看
 * 云端照片查看
+* 自定义选择手机相册/目录作为同步来源
 * 增量同步照片到云端
+* 并发同步，并显示所选本地相册中的文件总数和已同步数量
 * 后台定期同步
 * 无数据库,无服务端
 * 以时间组织云端存储的目录结构
@@ -47,7 +49,7 @@ Pho - 一个用于查看和上传照片的无服务端应用
 本仓库为 Pho 开源版,仅包含核心的照片查看与同步功能.以下功能仅在 Pro 版本中提供(未开源):
 
 - AES 加密上传(支持 AES-128-CFB 与 AES-256-GCM,加密视频支持 Range 播放)
-- 并行上传调优(多文件并发上传)
+- 并行上传调优(自定义并发数量)
 - 文件筛选器(按类型/日期等条件过滤同步)
 - 目录结构配置(可选 `YYYY/MM/DD` 或 `YYYYMMDD` 组织方式)
 - 主题色自定义
@@ -55,7 +57,7 @@ Pho - 一个用于查看和上传照片的无服务端应用
 
 开源版仅支持 Samba / WebDAV / NFS 三种网络储存.
 
-Pro 版在 App Store 和 Google Play 提供： [App Store](https://apps.apple.com/cn/app/id6451428709) / [Google Play](https://play.google.com/store/apps/details?id=com.fregie.pho)
+Pro 版在 App Store 和 Google Play 提供： [App Store](https://apps.apple.com/cn/app/id6451428709) / [Google Play](https://play.google.com/store/apps/details?id=com.guevaraya.pho)
 
 ### Screenshots
 <p align="left">

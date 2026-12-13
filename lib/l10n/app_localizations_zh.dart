@@ -33,6 +33,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notSync => '张照片尚未同步';
 
   @override
+  String syncFileCounts(int synced, int total) {
+    return '已同步 $synced / 共 $total 个文件';
+  }
+
+  @override
   String get unsynchronizedPhotos => '未同步照片';
 
   @override
@@ -88,6 +93,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chooseAlbum => '选择相册';
+
+  @override
+  String selectedAlbumsCount(int count) {
+    return '已选择 $count 个相册';
+  }
 
   @override
   String get storageSetting => '网络储存设置';
@@ -440,4 +450,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String bgSyncSuccessNotificationBodyWithFailures(int succeeded, int failed) {
     return '成功同步 $succeeded 张照片（$failed 张失败）';
   }
+
+  @override
+  String get androidNotificationPermissionTitle => '需要允许同步通知';
+
+  @override
+  String get androidNotificationPermissionDesc =>
+      '切换到后台时，Pho 会通过系统通知显示照片同步进度。请允许通知权限，以便在状态栏查看同步状态。';
+
+  @override
+  String get androidNotificationPermissionAction => '请求通知权限';
 }

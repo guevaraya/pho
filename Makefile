@@ -1,4 +1,4 @@
-BUILD_VERSION   := $(shell git describe --tags)
+BUILD_VERSION   := $(shell git describe --tags --always)
 GIT_COMMIT_SHA1 := $(shell git rev-parse HEAD)
 BUILD_TIME      := $(shell date "+%F %T")
 BUILD_NAME      := img_syncer_server
@@ -18,8 +18,9 @@ protobuf:
 		proto/*.proto
 
 .PHONY: server
+server: export CGO_ENABLED := 0
 server:
-	CGO_ENABLED=0 go build -ldflags "\
+	go build -ldflags "\
 		-X '${VERSION_PACKAGE_NAME}.Version=${BUILD_VERSION}' \
 		-X '${VERSION_PACKAGE_NAME}.BuildTime=${BUILD_TIME}' \
 		-X '${VERSION_PACKAGE_NAME}.GitCommitSHA1=${GIT_COMMIT_SHA1}' \
@@ -28,14 +29,19 @@ server:
 		" \
     -o server/output/${BUILD_NAME} ./server
 
+server-aar: export CGO_ENABLED := 0
 server-aar: protobuf
-	CGO_ENABLED=0 gomobile bind -target=android -androidapi 21 -ldflags "-s -w" -o android/app/libs/server.aar ./server/run
+	gomobile bind -target=android -androidapi 21 -ldflags "-s -w" -o android/app/libs/server.aar ./server/run
 
+server-ios: export CGO_ENABLED := 0
 server-ios: protobuf
-	CGO_ENABLED=0 gomobile bind -target=ios -ldflags "-s -w" -o ios/Frameworks/RUN.xcframework ./server/run
+	gomobile bind -target=ios -ldflags "-s -w" -o ios/Frameworks/RUN.xcframework ./server/run
 
+server-linux: export CGO_ENABLED := 1
+server-linux: export GOOS := linux
+server-linux: export GOARCH := amd64
 server-linux: protobuf
-	CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -o linux/lib/run.so -buildmode=c-shared ./server/clib
+	go build -o linux/lib/run.so -buildmode=c-shared ./server/clib
 
 server-windows:
 	# CGO_ENABLED=1 GOOS=windows GOARCH=amd64 go build -o windows/lib/run.lib -buildmode=c-shared ./server/clib
@@ -45,8 +51,9 @@ server-windows:
 	sed -i '/typedef _Dcomplex GoComplex128;/d' windows\lib\run.h
 	dlltool -d windows/lib/run.def -l windows/lib/run.lib
 
+server-macos: export CGO_ENABLED := 0
 server-macos: protobuf
-	CGO_ENABLED=0 gomobile bind -target=macos -ldflags "-s -w" -o macos/Frameworks/RUN.xcframework ./server/run
+	gomobile bind -target=macos -ldflags "-s -w" -o macos/Frameworks/RUN.xcframework ./server/run
 
 
 apk:

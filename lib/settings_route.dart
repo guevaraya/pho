@@ -7,6 +7,7 @@ import 'package:img_syncer/choose_album_route.dart';
 import 'package:img_syncer/design_tokens.dart';
 import 'package:img_syncer/setting_storage_route.dart';
 import 'package:img_syncer/global.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 /// 简化版设置页：选择相册、云存储、后台同步、清除缓存、关于。
@@ -164,15 +165,19 @@ class SettingsRouteState extends State<SettingsRoute> {
   }
 }
 
-/// 简化版关于页：显示应用名与版本（来自 pubspec）。
-/// 开源版无 package_info_plus 依赖，无隐藏日志入口。
-class AboutRoute extends StatelessWidget {
+/// 简化版关于页：显示应用名与安装包实际版本。
+class AboutRoute extends StatefulWidget {
   const AboutRoute({Key? key}) : super(key: key);
 
   @override
+  State<AboutRoute> createState() => _AboutRouteState();
+}
+
+class _AboutRouteState extends State<AboutRoute> {
+  late final Future<PackageInfo> _packageInfo = PackageInfo.fromPlatform();
+
+  @override
   Widget build(BuildContext context) {
-    // 版本号在构建时由 pubspec 注入，运行时读取。
-    const version = '1.0.0';
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.about),
@@ -181,14 +186,24 @@ class AboutRoute extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.paddingSmall,
-                vertical: AppSpacing.xs),
+                horizontal: AppSpacing.paddingSmall, vertical: AppSpacing.xs),
             child: ListTile(
               title: Text(l10n.appVersion,
                   style: Theme.of(context).textTheme.titleLarge),
-              subtitle: Text(
-                'Pho - $version',
-                style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              subtitle: FutureBuilder<PackageInfo>(
+                future: _packageInfo,
+                builder: (context, snapshot) {
+                  final version = snapshot.hasError
+                      ? 'Version unavailable: ${snapshot.error}'
+                      : snapshot.hasData
+                          ? 'Pho - ${snapshot.data!.version}+${snapshot.data!.buildNumber}'
+                          : 'Pho';
+                  return Text(
+                    version,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.primary),
+                  );
+                },
               ),
             ),
           ),

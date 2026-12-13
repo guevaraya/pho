@@ -7,6 +7,13 @@
     "cloudStorage": "云端设置",
     "backgroundSync": "后台同步",
     "notSync": "张照片尚未同步",
+    "syncFileCounts": "已同步 {synced} / 共 {total} 个文件",
+    "@syncFileCounts": {
+        "placeholders": {
+            "synced": { "type": "int" },
+            "total": { "type": "int" }
+        }
+    },
     "unsynchronizedPhotos": "未同步照片",
     "date": "日期",
     "delete": "删除",
@@ -26,6 +33,14 @@
     "uploaded": "已上传",
     "notUploaded": "未上传",
     "chooseAlbum": "选择相册",
+    "selectedAlbumsCount": "已选择 {count} 个相册",
+    "@selectedAlbumsCount": {
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
     "storageSetting": "网络储存设置",
     "remoteStorageType": "网络储存类型",
     "samvbaServerAddress": "Samba服务器地址",
@@ -140,5 +155,8 @@
   "bgSyncSuccessNotificationBody": "成功同步 {count} 张照片",
   "@bgSyncSuccessNotificationBody": { "placeholders": { "count": { "type": "int" } } },
   "bgSyncSuccessNotificationBodyWithFailures": "成功同步 {succeeded} 张照片（{failed} 张失败）",
-  "@bgSyncSuccessNotificationBodyWithFailures": { "placeholders": { "succeeded": { "type": "int" }, "failed": { "type": "int" } } }
+  "@bgSyncSuccessNotificationBodyWithFailures": { "placeholders": { "succeeded": { "type": "int" }, "failed": { "type": "int" } } },
+  "androidNotificationPermissionTitle": "需要允许同步通知",
+  "androidNotificationPermissionDesc": "切换到后台时，Pho 会通过系统通知显示照片同步进度。请允许通知权限，以便在状态栏查看同步状态。",
+  "androidNotificationPermissionAction": "请求通知权限"
 }

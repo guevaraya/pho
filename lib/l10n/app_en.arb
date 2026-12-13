@@ -7,6 +7,13 @@
   "cloudStorage": "Cloud storage",
   "backgroundSync": "Auto Sync",
   "notSync": "not sync",
+  "syncFileCounts": "Synced {synced} / {total} files",
+  "@syncFileCounts": {
+    "placeholders": {
+      "synced": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "unsynchronizedPhotos": "Unsynchronized photos",
   "date": "Date",
   "delete": "Delete",
@@ -26,6 +33,14 @@
   "uploaded": "Uploaded",
   "notUploaded": "Not uploaded",
   "chooseAlbum": "Choose album",
+  "selectedAlbumsCount": "{count} albums selected",
+  "@selectedAlbumsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "storageSetting": "Storage setting",
   "remoteStorageType": "Remote storage type",
   "samvbaServerAddress": "Samba server address",
@@ -140,5 +155,8 @@
   "bgSyncSuccessNotificationBody": "Successfully synced {count} photos",
   "@bgSyncSuccessNotificationBody": { "placeholders": { "count": { "type": "int" } } },
   "bgSyncSuccessNotificationBodyWithFailures": "Successfully synced {succeeded} photos ({failed} failed)",
-  "@bgSyncSuccessNotificationBodyWithFailures": { "placeholders": { "succeeded": { "type": "int" }, "failed": { "type": "int" } } }
+  "@bgSyncSuccessNotificationBodyWithFailures": { "placeholders": { "succeeded": { "type": "int" }, "failed": { "type": "int" } } },
+  "androidNotificationPermissionTitle": "Allow background sync notifications",
+  "androidNotificationPermissionDesc": "Pho uses a system notification to show photo sync progress while running in the background. Allow notifications to see the status in the notification shade.",
+  "androidNotificationPermissionAction": "Request notification permission"
 }

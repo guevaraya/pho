@@ -114,7 +114,7 @@ Future<void> keepScreenOn(bool on) async {
   }
   try {
     if (Platform.isIOS) {
-      const channel = MethodChannel('com.example.img_syncer/notifications');
+      const channel = MethodChannel('com.guevaraya.img_syncer/notifications');
       await channel.invokeMethod('keepScreenOn', {'enable': on});
     } else {
       if (on) {

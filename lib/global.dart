@@ -106,8 +106,17 @@ class Global {
         settingModel.setGalleryColumCount(galleryColumCount);
       }
 
+      final localFolderIds = prefs.getStringList("localFolderIds");
       final localFolder = prefs.getString("localFolder");
-      if (localFolder != null && localFolder != "") {
+      if (localFolderIds != null) {
+        settingModel.setLocalFolderIds(
+          localFolderIds,
+          folderName: localFolder ?? "",
+        );
+        if (localFolderIds.isNotEmpty) {
+          eventBus.fire(LocalRefreshEvent(refreshUnSync: false));
+        }
+      } else if (localFolder != null && localFolder != "") {
         settingModel.setLocalFolder(localFolder);
         if (localFolder != "") {
           eventBus.fire(LocalRefreshEvent(refreshUnSync: false));
@@ -128,7 +137,11 @@ class Global {
           paths.sort((a, b) =>
               (assetCountMap[b] ?? 0).compareTo(assetCountMap[a] ?? 0));
           if (paths.isNotEmpty) {
-            settingModel.setLocalFolder(paths[0].name);
+            settingModel.setLocalFolderIds(
+              [paths[0].id],
+              folderName: paths[0].name,
+            );
+            await prefs.setStringList("localFolderIds", [paths[0].id]);
             await prefs.setString("localFolder", paths[0].name);
             eventBus.fire(LocalRefreshEvent(refreshUnSync: true));
           }

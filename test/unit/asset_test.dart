@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 // 不再使用原始 MethodChannel。通过替换 VideoPlayerPlatform.instance 为 Fake 实现来模拟。
 
 class MockImgSyncerClient extends Mock implements ImgSyncerClient {}
+
 class MockHttpClient extends Mock implements http.Client {}
 
 /// Fake VideoPlayerPlatform，用于模拟远程视频初始化。
@@ -23,7 +24,7 @@ class MockHttpClient extends Mock implements http.Client {}
 class FakeVideoPlayerPlatformForTest extends VideoPlayerPlatform {
   int _nextPlayerId = 0;
   final Map<int, StreamController<VideoEvent>> _streams = {};
-  Duration? _durationOverride;
+  final Duration? _durationOverride;
   bool forceInitError = false;
 
   FakeVideoPlayerPlatformForTest({Duration? duration})
@@ -72,8 +73,7 @@ class FakeVideoPlayerPlatformForTest extends VideoPlayerPlatform {
   Future<void> setPlaybackSpeed(int playerId, double speed) async {}
 
   @override
-  Stream<VideoEvent> videoEventsFor(int playerId) =>
-      _streams[playerId]!.stream;
+  Stream<VideoEvent> videoEventsFor(int playerId) => _streams[playerId]!.stream;
 
   @override
   Widget buildView(int playerId) => Container();
@@ -164,8 +164,8 @@ void main() {
       expect(d1, isNot(Duration.zero));
 
       // 修改 fake 的返回时长来验证缓存生效
-      fakePlatform =
-          FakeVideoPlayerPlatformForTest(duration: const Duration(seconds: 999));
+      fakePlatform = FakeVideoPlayerPlatformForTest(
+          duration: const Duration(seconds: 999));
       VideoPlayerPlatform.instance = fakePlatform;
 
       // 第二次调用应返回缓存值（与 d1 相同），而非新 fake 的 999

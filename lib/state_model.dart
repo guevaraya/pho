@@ -17,6 +17,7 @@ import 'package:mime/mime.dart';
 import 'package:img_syncer/proto/img_syncer.pbgrpc.dart';
 import 'package:img_syncer/global.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:synchronized/synchronized.dart';
 
 SettingModel settingModel = SettingModel();
 AssetModel assetModel = AssetModel();
@@ -35,6 +36,7 @@ enum EncryptionType { none, aesCfb, aesGcm }
 class SettingModel extends ChangeNotifier {
   String localFolder = "";
   String? localFolderAbsPath;
+  List<String>? localFolderIds;
   bool isRemoteStorageSetted = false;
 
   bool enableEncrypt = false;
@@ -50,9 +52,27 @@ class SettingModel extends ChangeNotifier {
     return true;
   }
 
+  bool isLocalFolderSelected(String id, String name) {
+    final selectedIds = localFolderIds;
+    return selectedIds == null ? localFolder == name : selectedIds.contains(id);
+  }
+
   void setLocalFolder(String folder) {
-    if (localFolder == folder && folder != "Recents") return;
+    if (localFolder == folder &&
+        localFolderIds == null &&
+        folder != "Recents") {
+      return;
+    }
     localFolder = folder;
+    localFolderIds = null;
+    localFolderAbsPath = null;
+    stateModel.setSyncedPhotos([]);
+    notifyListeners();
+  }
+
+  void setLocalFolderIds(List<String> ids, {required String folderName}) {
+    localFolderIds = List<String>.from(ids);
+    localFolder = folderName;
     localFolderAbsPath = null;
     stateModel.setSyncedPhotos([]);
     notifyListeners();
@@ -100,6 +120,7 @@ class StateModel extends ChangeNotifier {
   bool get isSelectionMode => _isSelectionMode;
 
   bool needStopSync = false;
+  bool syncInProgress = false;
 
   bool _isOnline = true;
   bool get isOnline => _isOnline;
@@ -137,8 +158,12 @@ class StateModel extends ChangeNotifier {
   void finishUpload(String id, bool success) {
     uploadProgress.remove(id);
     if (success) {
-      syncedIDs.add(id);
-      saveSyncedIDs();
+      if (!syncedIDs.contains(id)) {
+        syncedIDs.add(id);
+      }
+      unawaited(saveSyncedIDs().catchError((Object error) {
+        logger.addLog('Failed to save synced IDs: $error');
+      }));
     }
     notifyListeners();
   }
@@ -205,13 +230,15 @@ class StateModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveSyncedIDs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final jsonString = jsonEncode(syncedIDs);
-    await prefs.setString('synced_ids', jsonString);
-    await prefs.setInt(
-        'last_refersh_unsync', DateTime.now().millisecondsSinceEpoch);
-  }
+  final Lock _syncedIdsSaveLock = Lock();
+
+  Future<void> saveSyncedIDs() => _syncedIdsSaveLock.synchronized(() async {
+        final prefs = await SharedPreferences.getInstance();
+        final jsonString = jsonEncode(syncedIDs);
+        await prefs.setString('synced_ids', jsonString);
+        await prefs.setInt(
+            'last_refersh_unsync', DateTime.now().millisecondsSinceEpoch);
+      });
 }
 
 class AssetModel extends ChangeNotifier {
@@ -355,34 +382,58 @@ class AssetModel extends ChangeNotifier {
       hasAll: true,
     );
 
-    // choose the folder has most photos
-    if (settingModel.localFolder == "") {
+    // choose the folder with most photos when no folder preference exists
+    if (settingModel.localFolderIds == null && settingModel.localFolder == "") {
       int max = 0;
+      AssetPathEntity? folderWithMostPhotos;
       for (var path in paths) {
         final count = await path.assetCountAsync;
         if (count > max) {
           max = count;
-          settingModel.localFolder = path.name;
+          folderWithMostPhotos = path;
         }
+      }
+      if (folderWithMostPhotos != null) {
+        settingModel.localFolder = folderWithMostPhotos.name;
       }
     }
 
+    final seenAssetIds = <String>{};
+    var hasSelectedPath = false;
     for (var path in paths) {
-      if (settingModel.localFolder == path.name) {
-        var opt = const FilterOption(needTitle: true);
-        final newpath = await path.fetchPathProperties(
-            filterOptionGroup: FilterOptionGroup(
-          imageOption: opt,
-          videoOption: opt,
-          orders: [
-            const OrderOption(
-              type: OrderOptionType.createDate,
-              asc: false,
-            ),
-          ],
-        ));
-        int offset = 0;
-        while (localHasMore) {
+      if (!settingModel.isLocalFolderSelected(path.id, path.name)) {
+        continue;
+      }
+      hasSelectedPath = true;
+      var opt = const FilterOption(needTitle: true);
+      final newpath = await path.fetchPathProperties(
+          filterOptionGroup: FilterOptionGroup(
+        imageOption: opt,
+        videoOption: opt,
+        orders: [
+          const OrderOption(
+            type: OrderOptionType.createDate,
+            asc: false,
+          ),
+        ],
+      ));
+      int offset = 0;
+      localHasMore = true;
+      while (localHasMore) {
+        if (localGettingNeedBreak) {
+          localGettingNeedBreak = false;
+          localGetting?.complete(true);
+          localGetting = null;
+          notifyListeners();
+          return false;
+        }
+        final List<AssetEntity> entities = await newpath!
+            .getAssetListRange(start: offset, end: offset + pageSize);
+        if (entities.length < pageSize) {
+          localHasMore = false;
+        }
+        offset += entities.length;
+        for (var i = 0; i < entities.length; i++) {
           if (localGettingNeedBreak) {
             localGettingNeedBreak = false;
             localGetting?.complete(true);
@@ -390,41 +441,30 @@ class AssetModel extends ChangeNotifier {
             notifyListeners();
             return false;
           }
-          final List<AssetEntity> entities = await newpath!
-              .getAssetListRange(start: offset, end: offset + pageSize);
-          if (entities.length < pageSize) {
-            localHasMore = false;
+          final entity = entities[i];
+          if (!seenAssetIds.add(entity.id)) {
+            continue;
           }
-          offset += entities.length;
-          for (var i = 0; i < entities.length; i++) {
-            if (localGettingNeedBreak) {
-              localGettingNeedBreak = false;
-              localGetting?.complete(true);
-              localGetting = null;
-              notifyListeners();
-              return false;
-            }
-            final asset = Asset(local: entities[i]);
-            if (settingModel.localFolderAbsPath == null) {
-              final file = await entities[i].originFile;
-              if (file != null) {
-                settingModel.localFolderAbsPath = file.parent.path;
-              }
-            }
-            // asset.getLocalFile();
-            localAssets.add(asset);
-            // asset.thumbnailDataAsync().then((value) => notifyListeners());
-            if (i % 50 == 0) {
-              notifyListeners();
+          final asset = Asset(local: entity);
+          if (settingModel.localFolderAbsPath == null) {
+            final file = await entity.originFile;
+            if (file != null) {
+              settingModel.localFolderAbsPath = file.parent.path;
             }
           }
-          notifyListeners();
-          if (!localHasMore) {
-            eventBus.fire(FinishGettingLocal());
-            break;
+          // asset.getLocalFile();
+          localAssets.add(asset);
+          // asset.thumbnailDataAsync().then((value) => notifyListeners());
+          if (i % 50 == 0) {
+            notifyListeners();
           }
         }
+        notifyListeners();
       }
+    }
+    localHasMore = false;
+    if (hasSelectedPath) {
+      eventBus.fire(FinishGettingLocal());
     }
 
     // 按拍摄日期降序重排，规避 Android 上 photo_manager 按 DATE_ADDED 枚举
@@ -531,7 +571,7 @@ Future<void> scanFile(String filePath) async {
         'mimeType': mimeType,
       };
 
-      await const MethodChannel('com.example.img_syncer/RunGrpcServer')
+      await const MethodChannel('com.guevaraya.img_syncer/RunGrpcServer')
           .invokeMethod('scanFile', params);
     } on PlatformException catch (e) {
       logger.addLog('Failed to scan file $filePath: ${e.message}');
@@ -539,7 +579,7 @@ Future<void> scanFile(String filePath) async {
   }
 }
 
-Future<void> refreshUnsynchronizedPhotos() async {
+Future<void> refreshUnsynchronizedPhotos({List<Asset>? assets}) async {
   if (assetModel.localGetting != null) {
     await assetModel.localGetting!.future;
   }
@@ -561,7 +601,7 @@ Future<void> refreshUnsynchronizedPhotos() async {
   // W7-T1: 两阶段提交 - 先积累新ID，成功后一次性替换，避免中断时丢失
   final List<String> newSyncedIDs = [];
   await Future.wait([
-    sendFilterNotUploadedRequests(requests),
+    sendFilterNotUploadedRequests(requests, assets: assets),
     receiveResponses(responses, accumulatedIDs: newSyncedIDs),
   ]);
 
@@ -577,9 +617,10 @@ Future<void> refreshUnsynchronizedPhotos() async {
 }
 
 Future<void> sendFilterNotUploadedRequests(
-    StreamController<FilterNotUploadedRequest> requests) async {
+    StreamController<FilterNotUploadedRequest> requests,
+    {List<Asset>? assets}) async {
   var photos = List<FilterNotUploadedRequestInfo>.empty(growable: true);
-  for (var asset in assetModel.localAssets) {
+  for (var asset in assets ?? assetModel.localAssets) {
     if (assetModel.refreshUnsynchronizedNeedBreak) {
       await requests.close();
       return;
@@ -608,8 +649,7 @@ Future<void> sendFilterNotUploadedRequests(
   await requests.close();
 }
 
-Future<void> receiveResponses(
-    Stream<FilterNotUploadedResponse> responses,
+Future<void> receiveResponses(Stream<FilterNotUploadedResponse> responses,
     {List<String>? accumulatedIDs}) async {
   await for (var response in responses) {
     if (!response.success) {
@@ -622,7 +662,8 @@ Future<void> receiveResponses(
       accumulatedIDs.addAll(response.uploadedIDs);
     } else {
       // W7-T2: Set 去重
-      final merged = {...stateModel.syncedIDs, ...response.uploadedIDs}.toList();
+      final merged =
+          {...stateModel.syncedIDs, ...response.uploadedIDs}.toList();
       stateModel.setSyncedPhotos(merged);
     }
     // 使用新字段名，兼容旧字段名

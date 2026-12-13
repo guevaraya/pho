@@ -18,7 +18,7 @@ Pho - A serverless application for viewing and uploading photos
 
 **Pro Edition** (all features, paid):
 - [App Store](https://apps.apple.com/cn/app/pho-%E5%90%8C%E6%AD%A5%E7%85%A7%E7%89%87%E5%88%B0nas-%E7%BD%91%E7%9B%98/id6451428709) — iOS, with AES encryption, parallel upload, filters, Baidu Netdisk, and more
-- [Google Play](https://play.google.com/store/apps/details?id=com.fregie.pho) — Android, with AES encryption, parallel upload, filters, Baidu Netdisk, and more
+- [Google Play](https://play.google.com/store/apps/details?id=com.guevaraya.pho) — Android, with AES encryption, parallel upload, filters, Baidu Netdisk, and more
 
 > This open-source repo only provides APK downloads. iOS users should download the Pro edition from the App Store, and Android users from Google Play (free to try basic features, then purchase Pro).
 
@@ -30,7 +30,9 @@ Pho is a simple app designed for viewing and synchronizing photos to cloud stora
 ### Features
 * Local photo browsing
 * Cloud photo browsing
+* Choose phone albums/folders as synchronization sources
 * Incremental photo synchronization to the cloud
+* Concurrent uploads with total and synced counts for selected local albums
 * Background periodic synchronization
 * No database, no server-side
 * Organizing cloud storage directory structure by date

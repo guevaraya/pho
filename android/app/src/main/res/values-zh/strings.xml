@@ -1,0 +1,7 @@
+<resources>
+    <string name="background_sync_notification_channel">后台同步</string>
+    <string name="background_sync_notification_title">Pho 正在同步照片</string>
+    <string name="background_sync_notification_body">正在准备后台同步</string>
+    <string name="background_sync_notification_progress">已同步 %1$d / %2$d，失败 %3$d</string>
+    <string name="background_sync_notification_no_photos">没有需要同步的新照片</string>
+</resources>

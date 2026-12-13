@@ -1,5 +1,5 @@
 // 单测：锁住 lib/sync/bg_task_scheduler.dart 中 scheduleBgTaskViaChannel()
-// 的 channel 契约：调用 `com.example.img_syncer/notifications` 的 `scheduleBgTask`
+// 的 channel 契约：调用 `com.guevaraya.img_syncer/notifications` 的 `scheduleBgTask`
 // 方法，且不传参数。
 //
 // 由于该函数在 native 端才真正调度 BGProcessingTask，Dart 单测只能验证 channel 调用
@@ -14,7 +14,7 @@ import 'package:img_syncer/sync/bg_task_scheduler.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('com.example.img_syncer/notifications');
+  const channel = MethodChannel('com.guevaraya.img_syncer/notifications');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -22,9 +22,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  test(
-      'scheduleBgTaskViaChannel 调用 scheduleBgTask 方法且无参数',
-      () async {
+  test('scheduleBgTaskViaChannel 调用 scheduleBgTask 方法且无参数', () async {
     String? capturedMethod;
     Object? capturedArgs;
 
@@ -40,8 +38,7 @@ void main() {
     expect(capturedArgs, isNull);
   });
 
-  test('native 端未注册 handler 时抛 MissingPluginException（契约不吞错）',
-      () async {
+  test('native 端未注册 handler 时抛 MissingPluginException（契约不吞错）', () async {
     messenger.setMockMethodCallHandler(channel, null);
 
     expect(

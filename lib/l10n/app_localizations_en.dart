@@ -33,6 +33,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notSync => 'not sync';
 
   @override
+  String syncFileCounts(int synced, int total) {
+    return 'Synced $synced / $total files';
+  }
+
+  @override
   String get unsynchronizedPhotos => 'Unsynchronized photos';
 
   @override
@@ -88,6 +93,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseAlbum => 'Choose album';
+
+  @override
+  String selectedAlbumsCount(int count) {
+    return '$count albums selected';
+  }
 
   @override
   String get storageSetting => 'Storage setting';
@@ -453,4 +463,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String bgSyncSuccessNotificationBodyWithFailures(int succeeded, int failed) {
     return 'Successfully synced $succeeded photos ($failed failed)';
   }
+
+  @override
+  String get androidNotificationPermissionTitle =>
+      'Allow background sync notifications';
+
+  @override
+  String get androidNotificationPermissionDesc =>
+      'Pho uses a system notification to show photo sync progress while running in the background. Allow notifications to see the status in the notification shade.';
+
+  @override
+  String get androidNotificationPermissionAction =>
+      'Request notification permission';
 }

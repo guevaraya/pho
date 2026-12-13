@@ -146,6 +146,12 @@ abstract class AppLocalizations {
   /// **'not sync'**
   String get notSync;
 
+  /// No description provided for @syncFileCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {synced} / {total} files'**
+  String syncFileCounts(int synced, int total);
+
   /// No description provided for @unsynchronizedPhotos.
   ///
   /// In en, this message translates to:
@@ -259,6 +265,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose album'**
   String get chooseAlbum;
+
+  /// No description provided for @selectedAlbumsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} albums selected'**
+  String selectedAlbumsCount(int count);
 
   /// No description provided for @storageSetting.
   ///
@@ -937,6 +949,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Successfully synced {succeeded} photos ({failed} failed)'**
   String bgSyncSuccessNotificationBodyWithFailures(int succeeded, int failed);
+
+  /// No description provided for @androidNotificationPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow background sync notifications'**
+  String get androidNotificationPermissionTitle;
+
+  /// No description provided for @androidNotificationPermissionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pho uses a system notification to show photo sync progress while running in the background. Allow notifications to see the status in the notification shade.'**
+  String get androidNotificationPermissionDesc;
+
+  /// No description provided for @androidNotificationPermissionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Request notification permission'**
+  String get androidNotificationPermissionAction;
 }
 
 class _AppLocalizationsDelegate

@@ -4,7 +4,7 @@ import 'package:img_syncer/global.dart';
 
 /// iOS 后台同步本地通知封装。
 ///
-/// 通过 platform channel `com.example.img_syncer/notifications` 与 native 端
+/// 通过 platform channel `com.guevaraya.img_syncer/notifications` 与 native 端
 /// （`ios/Runner/AppDelegate.swift` 的 `registerAppChannels`）通信：
 /// - `requestAuthorization` / `checkAuthorizationStatus`：查询/申请通知权限
 /// - `sendLocalNotification`：投递本地通知（`isPassive: true` 对应 iOS
@@ -15,7 +15,8 @@ import 'package:img_syncer/global.dart';
 /// - 不在首启自动请求权限；调用方需显式调用 [requestNotificationPermission]
 /// - `l10n` 为 `global.dart` 中的全局变量，调用前须确保已通过 [initI18n] 初始化
 class LocalNotifier {
-  static const _channel = MethodChannel('com.example.img_syncer/notifications');
+  static const _channel =
+      MethodChannel('com.guevaraya.img_syncer/notifications');
 
   /// 请求通知权限。返回 granted bool。
   ///

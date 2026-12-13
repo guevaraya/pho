@@ -8,12 +8,15 @@ import 'package:img_syncer/state_model.dart';
 import 'package:img_syncer/storage/storage_interface.dart';
 import 'package:path/path.dart';
 
+const int defaultSyncParallelCount = 3;
+
 /// 一次同步的汇总结果。
 class SyncResult {
   final int succeeded;
   final int failed;
   final int total;
   final Duration duration;
+
   /// key = assetId, value = error.toString()
   final Map<String, String> failures;
 
@@ -41,8 +44,8 @@ class SyncCallbacks {
 /// 统一的同步判定：同步的三个位置（计数、上传、展示）必须使用相同逻辑。
 /// 提取为顶层函数以便测试与跨调用方复用（sync_body / sync_timer / background_runner）。
 /// 开源版仅检查是否已上传；Pro 版过滤逻辑已移除。
-bool shouldSyncAsset(
-    Asset asset, String id, Map<String, bool> uploadedIds, String extensionStr) {
+bool shouldSyncAsset(Asset asset, String id, Map<String, bool> uploadedIds,
+    String extensionStr) {
   if (uploadedIds[id] == true) {
     return false;
   }
@@ -70,6 +73,10 @@ Future<SyncResult> runSyncOnce({
   required bool Function() shouldStop,
   bool refreshUnSync = false,
 }) async {
+  if (parallelCount < 1) {
+    throw ArgumentError.value(
+        parallelCount, 'parallelCount', 'Must be positive');
+  }
   final startTime = DateTime.now();
   final Map<String, String> failures = {};
   int failedTimes = 0;
@@ -88,6 +95,7 @@ Future<SyncResult> runSyncOnce({
   callbacks?.onProgress?.call(completed, total, failed);
 
   final sem = Semaphore(parallelCount);
+  final pendingDestinations = <String, Future<void>>{};
   for (var asset in assets) {
     if (shouldStop()) {
       break;
@@ -96,21 +104,40 @@ Future<SyncResult> runSyncOnce({
     if (failedTimes > 10) {
       break;
     }
-    final ext = extension(await asset.name());
+    final name = await asset.name();
+    final ext = extension(name);
     final localId = asset.local!.id;
     if (!shouldSyncAsset(asset, localId, uploadedIds, ext)) {
       continue;
     }
+    var date = asset.local!.createDateTime;
+    if (date.isBefore(DateTime(1990, 1, 1))) {
+      date = asset.local!.modifiedDateTime;
+    }
+    final destination = '${date.year}-${date.month}-${date.day}-$name';
+    final previous = pendingDestinations[destination];
+    if (previous != null) {
+      await previous;
+    }
+    if (shouldStop() || failedTimes > 10) {
+      break;
+    }
     await sem.acquire();
-    unawaited(
-      storage.uploadAssetEntity(asset.local!).then((_) {
+    if (shouldStop() || failedTimes > 10) {
+      sem.release();
+      break;
+    }
+    final done = Completer<void>();
+    pendingDestinations[destination] = done.future;
+    unawaited(() async {
+      try {
+        await storage.uploadAssetEntity(asset.local!);
         if (failedTimes > 0) {
           failedTimes--;
         }
         completed++;
         callbacks?.onProgress?.call(completed, total, failed);
-        sem.release();
-      }).catchError((e) {
+      } catch (e) {
         failedTimes++;
         completed++;
         failed++;
@@ -118,9 +145,12 @@ Future<SyncResult> runSyncOnce({
         callbacks?.onAssetFailed?.call(localId, e.toString());
         callbacks?.onProgress?.call(completed, total, failed);
         logger.addLog('uploadAssetEntity failed: $e');
+      } finally {
+        pendingDestinations.remove(destination);
+        done.complete();
         sem.release();
-      }),
-    );
+      }
+    }());
   }
   // 等待所有在途任务完成：获取全部permit（sem 为局部对象，随后GC，无需release）。
   for (var i = 0; i < parallelCount; i++) {

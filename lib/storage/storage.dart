@@ -44,8 +44,10 @@ void setStorageForTest(RemoteStorageClient v) => _storageOverride = v;
 
 class RemoteStorage implements RemoteStorageClient {
   int bufferSize = 1024 * 1024;
+
   /// 共享 HTTP 客户端，复用连接减少 TCP 握手开销
   http.Client httpClient = http.Client();
+  @override
   ImgSyncerClient cli = ImgSyncerClient(ClientChannel(
     "127.0.0.1",
     port: 50051,
@@ -68,6 +70,7 @@ class RemoteStorage implements RemoteStorageClient {
     cli = ImgSyncerClient(channel);
   }
 
+  @override
   Future<void> uploadXFile(XFile file) async {
     await checkServer();
     final name = basename(file.path);
@@ -116,6 +119,7 @@ class RemoteStorage implements RemoteStorageClient {
     }
   }
 
+  @override
   Future<void> uploadAssetEntity(AssetEntity asset) async {
     await checkServer();
     final file = await asset.originFile;
@@ -258,6 +262,7 @@ class RemoteStorage implements RemoteStorageClient {
           logger.addLog("upload $name failed: $e");
           rethrow;
         }
+        await Future.delayed(Duration(milliseconds: 500 * retryCount));
       } finally {
         if (shouldDeleteLocalFileAfterUpload(
             isIOS: Platform.isIOS, uploadSucceeded: succeeded)) {
@@ -286,6 +291,7 @@ class RemoteStorage implements RemoteStorageClient {
   //   }
   // }
 
+  @override
   Future<List<RemoteImage>> listImages(
       String date, int offset, maxReturn) async {
     final rsp = await cli
@@ -316,6 +322,7 @@ class RemoteImage {
   Uint8List? data;
   Uint8List? thumbnailData;
   bool isLivePhoto = false;
+
   /// 共享 HTTP 客户端，复用连接减少 TCP 握手开销
   late http.Client httpClient;
 

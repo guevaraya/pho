@@ -201,7 +201,7 @@ void main() {
   group('重试计数器重置', () {
     test('每次重试 uploaded 从 0 开始', () {
       int retryCount = 0;
-      final maxRetries = 3;
+      const maxRetries = 3;
       final uploadedStarts = <int>[];
 
       while (retryCount < maxRetries) {
@@ -217,7 +217,7 @@ void main() {
 
     test('重试时 uploaded 不会累加上次失败的值', () {
       int attempt = 0;
-      final maxRetries = 3;
+      const maxRetries = 3;
       bool succeeded = false;
       final uploadedAtEnd = <int>[];
 

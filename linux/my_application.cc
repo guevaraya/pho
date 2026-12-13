@@ -84,7 +84,7 @@ static void my_application_activate(GApplication* application) {
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   self->run_server_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
-      "com.example.img_syncer/RunGrpcServer", FL_METHOD_CODEC(codec));
+      "com.guevaraya.img_syncer/RunGrpcServer", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->run_server_channel, server_run_handler, self, nullptr);
 

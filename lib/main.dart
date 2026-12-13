@@ -5,6 +5,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:img_syncer/desktop/home_page.dart';
 import 'package:img_syncer/event_bus.dart';
 import 'package:img_syncer/global.dart';
+import 'package:img_syncer/logger/logger.dart';
+import 'package:img_syncer/sync/bg_task_scheduler.dart';
 import 'package:img_syncer/util.dart';
 import 'package:provider/provider.dart';
 import 'package:img_syncer/state_model.dart';
@@ -19,14 +21,17 @@ import 'package:img_syncer/theme.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:img_syncer/design_tokens.dart';
 import 'package:img_syncer/onboarding/onboarding_route.dart';
-// iOS 后台同步 headless entrypoint，必须被 main 的 import 图可达，
-// 否则 Debug Dart kernel 不会编译此库，BGProcessingTask 启动 headless
-// engine 时 Dart_LookupLibrary 找不到它。
+// 移动端后台同步 headless entrypoint，必须被 main 的 import 图可达，
+// 否则 Debug Dart kernel 不会编译此库，系统调起后台 FlutterEngine 时
+// Dart_LookupLibrary 找不到它。
 // ignore: unused_import
 import 'background_sync_entrypoint.dart';
 
+final _backgroundSyncLifecycleObserver = _BackgroundSyncLifecycleObserver();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  WidgetsBinding.instance.addObserver(_backgroundSyncLifecycleObserver);
   // 清除 adaptive_theme 持久化的旧暗色模式，强制浅色
   final prefs = await SharedPreferences.getInstance();
   await prefs.remove('adaptive_theme');
@@ -40,6 +45,26 @@ void main() async {
           child: const MyApp(),
         ),
       ));
+}
+
+class _BackgroundSyncLifecycleObserver with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!Platform.isAndroid || state != AppLifecycleState.paused) return;
+    unawaited(_scheduleBackgroundSyncIfEnabled());
+  }
+
+  Future<void> _scheduleBackgroundSyncIfEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('backgroundSyncEnabled') ?? false)) return;
+      await scheduleAndroidBackgroundSyncImmediately(
+        wifiOnly: prefs.getBool('backgroundSyncWifiOnly') ?? true,
+      );
+    } catch (error) {
+      logger.addLog('Failed to schedule sync after app backgrounded: $error');
+    }
+  }
 }
 
 class _AppEntryPoint extends StatefulWidget {

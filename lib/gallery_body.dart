@@ -1081,7 +1081,7 @@ class GalleryBodyState extends State<GalleryBody>
                         ? Image(
                             image: all[i].thumbnailProvider(),
                             fit: BoxFit.cover)
-                        : ThumbnailSkeleton(),
+                        : const ThumbnailSkeleton(),
                     flightShuttleBuilder: (BuildContext flightContext,
                         Animation<double> animation,
                         HeroFlightDirection flightDirection,
@@ -1098,7 +1098,7 @@ class GalleryBodyState extends State<GalleryBody>
                                       image: all[i].thumbnailProvider(),
                                       fit: BoxFit.contain,
                                     )
-                                  : ThumbnailSkeleton());
+                                  : const ThumbnailSkeleton());
                         },
                       );
                     },

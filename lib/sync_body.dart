@@ -15,8 +15,7 @@ import 'package:img_syncer/design_tokens.dart';
 import 'package:img_syncer/widgets/thumbnail_skeleton.dart';
 import 'package:img_syncer/sync/background_runner.dart';
 
-export 'package:img_syncer/sync/background_runner.dart'
-    show shouldSyncAsset;
+export 'package:img_syncer/sync/background_runner.dart' show shouldSyncAsset;
 
 class SyncBody extends StatefulWidget {
   const SyncBody({
@@ -85,11 +84,8 @@ class SyncBodyState extends State<SyncBody> {
                 Container(
                   height: 60,
                   width: constraints.maxWidth * 0.5,
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.paddingStandard,
-                      AppSpacing.sm,
-                      AppSpacing.paddingSmall,
-                      AppSpacing.sm),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.paddingStandard,
+                      AppSpacing.sm, AppSpacing.paddingSmall, AppSpacing.sm),
                   child: FilledButton.tonal(
                     style: style,
                     onPressed: () {
@@ -114,11 +110,8 @@ class SyncBodyState extends State<SyncBody> {
                 Container(
                   height: 60,
                   width: constraints.maxWidth * 0.5,
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.paddingSmall,
-                      AppSpacing.sm,
-                      AppSpacing.paddingStandard,
-                      AppSpacing.sm),
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.paddingSmall,
+                      AppSpacing.sm, AppSpacing.paddingStandard, AppSpacing.sm),
                   child: FilledButton.tonal(
                     style: style,
                     onPressed: () {
@@ -142,78 +135,75 @@ class SyncBodyState extends State<SyncBody> {
                 ),
               ],
             ),
-            (Platform.isIOS ||
-                    Platform.isAndroid ||
-                    isDebug
+            (Platform.isIOS || Platform.isAndroid || isDebug
                 ? Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          if (Platform.isAndroid || Platform.isIOS)
-                            Container(
-                              height: 60,
-                              width: constraints.maxWidth * 0.5,
-                              padding: const EdgeInsets.fromLTRB(
-                                  AppSpacing.paddingStandard,
-                                  AppSpacing.sm,
-                                  AppSpacing.paddingSmall,
-                                  AppSpacing.sm),
-                              child: FilledButton.tonal(
-                                style: style,
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (context) =>
-                                            const BackgroundSyncSettingRoute()),
-                                  );
-                                },
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.cloud_sync_outlined,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Text(l10n.backgroundSync),
-                                  ],
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (Platform.isAndroid || Platform.isIOS)
+                        Container(
+                          height: 60,
+                          width: constraints.maxWidth * 0.5,
+                          padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.paddingStandard,
+                              AppSpacing.sm,
+                              AppSpacing.paddingSmall,
+                              AppSpacing.sm),
+                          child: FilledButton.tonal(
+                            style: style,
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                        const BackgroundSyncSettingRoute()),
+                              );
+                            },
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(
+                                  Icons.cloud_sync_outlined,
                                 ),
-                              ),
-                            ),
-                          Container(
-                            height: 60,
-                            width: constraints.maxWidth * 0.5,
-                            padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.paddingSmall,
-                                AppSpacing.sm,
-                                AppSpacing.paddingStandard,
-                                AppSpacing.sm),
-                            child: FilledButton.tonal(
-                              style: FilledButton.styleFrom(
-                                  shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                    AppRadius.buttonFull),
-                              )),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) =>
-                                          const SettingsRoute()),
-                                );
-                              },
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.settings_outlined),
-                                  const SizedBox(width: 10),
-                                  Text(l10n.settings),
-                                ],
-                              ),
+                                const SizedBox(width: 10),
+                                Text(l10n.backgroundSync),
+                              ],
                             ),
                           ),
-                        ],
-                      )
-                    : const SizedBox(height: 0, width: 0)),
+                        ),
+                      Container(
+                        height: 60,
+                        width: constraints.maxWidth * 0.5,
+                        padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.paddingSmall,
+                            AppSpacing.sm,
+                            AppSpacing.paddingStandard,
+                            AppSpacing.sm),
+                        child: FilledButton.tonal(
+                          style: FilledButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.buttonFull),
+                          )),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const SettingsRoute()),
+                            );
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.settings_outlined),
+                              const SizedBox(width: 10),
+                              Text(l10n.settings),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : const SizedBox(height: 0, width: 0)),
           ],
         );
       },
@@ -221,10 +211,14 @@ class SyncBodyState extends State<SyncBody> {
   }
 
   void syncPhotos() async {
-    stateModel.needStopSync = false;
-    if (syncing) {
+    if (syncing ||
+        stateModel.syncInProgress ||
+        stateModel.refreshingUnsynchronized ||
+        assetModel.localGetting != null) {
       return;
     }
+    stateModel.needStopSync = false;
+    stateModel.syncInProgress = true;
     setState(() {
       syncing = true;
     });
@@ -233,55 +227,65 @@ class SyncBodyState extends State<SyncBody> {
     for (final id in stateModel.syncedIDs) {
       uploadedIds[id] = true;
     }
-    final all = assetModel.localAssets;
-    await keepScreenOn(true);
-    await runSyncOnce(
-      storage: storageClient,
-      assets: all,
-      uploadedIds: uploadedIds,
-      parallelCount: 1,
-      callbacks: SyncCallbacks(
-        onProgress: (completed, total, failed) {
-          if (mounted) {
-            stateModel.setSyncProgress(total, completed, failed);
-          }
-        },
-        onAssetFailed: (assetId, error) {
-          if (mounted) {
-            uploadFailedMap[assetId] = error;
-          }
-        },
-      ),
-      shouldStop: () => stateModel.needStopSync,
-    );
-    await keepScreenOn(false);
-    if (mounted) {
-      setState(() {
-        syncing = false;
-      });
+    final all = List.of(assetModel.localAssets);
+    try {
+      await keepScreenOn(true);
+      await runSyncOnce(
+        storage: storageClient,
+        assets: all,
+        uploadedIds: uploadedIds,
+        parallelCount: defaultSyncParallelCount,
+        callbacks: SyncCallbacks(
+          onProgress: (completed, total, failed) {
+            if (mounted) {
+              stateModel.setSyncProgress(total, completed, failed);
+            }
+          },
+          onAssetFailed: (assetId, error) {
+            if (mounted) {
+              uploadFailedMap[assetId] = error;
+            }
+          },
+        ),
+        shouldStop: () => stateModel.needStopSync,
+      );
+    } catch (e) {
+      SnackBarManager.showSnackBar(e.toString());
+    } finally {
+      try {
+        await keepScreenOn(false);
+      } finally {
+        stateModel.syncInProgress = false;
+        if (mounted) {
+          setState(() {
+            syncing = false;
+          });
+        }
+        stateModel.setSyncProgress(0, 0, 0);
+      }
     }
-    stateModel.setSyncProgress(0, 0, 0);
   }
 
   void stopSync() {
     stateModel.needStopSync = true;
   }
 
-  Widget columnBuilder(BuildContext context, StateModel model, Widget? child) {
+  Widget columnBuilder(BuildContext context, StateModel model,
+      AssetModel assets, Widget? child) {
     final Map<String, bool> uploadedIds = {};
     for (final id in stateModel.syncedIDs) {
       uploadedIds[id] = true;
     }
-    final all = assetModel.localAssets;
+    final all = assets.localAssets;
+    final localIds = all.map((asset) => asset.local!.id).toSet();
+    final syncedCount = localIds.where((id) => uploadedIds[id] == true).length;
     List<Widget> listChildren = [];
     double currentScrollOffset = 0;
     for (var asset in all) {
       // columnBuilder 为同步函数，使用 localTitle 获取扩展名；
       // 若 localTitle 为空则扩展名为空字符串，filterTypeMap 不会匹配到空串，
       // 等效于跳过类型过滤（与原有行为一致）。
-      final ext = asset.localTitle != null
-          ? extension(asset.localTitle!)
-          : '';
+      final ext = asset.localTitle != null ? extension(asset.localTitle!) : '';
       if (!shouldSyncAsset(asset, asset.local!.id, uploadedIds, ext)) {
         continue;
       }
@@ -309,7 +313,7 @@ class SyncBodyState extends State<SyncBody> {
             borderRadius: BorderRadius.circular(AppRadius.small),
             child: needLoadThumbnail && asset.loadThumbnailFinished()
                 ? Image(image: asset.thumbnailProvider(), fit: BoxFit.cover)
-                : ThumbnailSkeleton(width: 60, height: 60),
+                : const ThumbnailSkeleton(width: 60, height: 60),
           ),
         ),
         title: needLoadThumbnail
@@ -345,8 +349,8 @@ class SyncBodyState extends State<SyncBody> {
                   }
                   return Text(
                     l10n.uploaded,
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.primary),
                   );
                 },
               )
@@ -366,14 +370,16 @@ class SyncBodyState extends State<SyncBody> {
         ),
         actions: [
           Container(
-            padding: const EdgeInsets.fromLTRB(0, 0, AppSpacing.xs, AppSpacing.xs),
+            padding:
+                const EdgeInsets.fromLTRB(0, 0, AppSpacing.xs, AppSpacing.xs),
             alignment: Alignment.bottomRight,
-            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.5),
+            constraints: BoxConstraints(
+                maxWidth: MediaQuery.of(context).size.width * 0.5),
             child: Text(
-              syncing
-                  ? "${stateModel.syncCompleted}/${stateModel.syncTotal} (${(stateModel.syncPercent * 100).toInt()}%)"
-                  : "${listChildren.length} ${l10n.notSync}",
-              maxLines: 1,
+              model.refreshingUnsynchronized || assets.localGetting != null
+                  ? l10n.refreshing
+                  : l10n.syncFileCounts(syncedCount, localIds.length),
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
               style: TextStyle(
@@ -392,6 +398,7 @@ class SyncBodyState extends State<SyncBody> {
             elevation: 2,
             onPressed: () => syncing ||
                     model.refreshingUnsynchronized ||
+                    assets.localGetting != null ||
                     model.isDownloading() ||
                     model.isUploading()
                 ? null
@@ -416,6 +423,7 @@ class SyncBodyState extends State<SyncBody> {
                   }
                   if (syncing ||
                       model.refreshingUnsynchronized ||
+                      assets.localGetting != null ||
                       model.isDownloading() ||
                       model.isUploading()) {
                     stopSync();
@@ -435,7 +443,8 @@ class SyncBodyState extends State<SyncBody> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.sm, 0),
+                padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md, 0, AppSpacing.sm, 0),
                 child: Text(
                   l10n.unsynchronizedPhotos,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -465,12 +474,15 @@ class SyncBodyState extends State<SyncBody> {
           model.refreshingUnsynchronized && listChildren.isEmpty
               ? Container(
                   height: 250,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
                   child: Center(
                     heightFactor: 10,
                     child: Text(l10n.refreshingPleaseWait,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
                   ),
                 )
               : Flexible(
@@ -485,7 +497,7 @@ class SyncBodyState extends State<SyncBody> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<StateModel>(
+    return Consumer2<StateModel, AssetModel>(
       builder: columnBuilder,
     );
   }

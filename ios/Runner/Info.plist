@@ -57,7 +57,7 @@
 	<false/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.example.img_syncer.background-sync</string>
+		<string>com.guevaraya.img_syncer.background-sync</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

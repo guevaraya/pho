@@ -2,8 +2,10 @@ package smb
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"io/fs"
+	"net"
 	"sort"
 	"strings"
 	"sync"
@@ -12,7 +14,125 @@ import (
 
 	"github.com/fregie/img_syncer/test/static"
 	"github.com/fregie/img_syncer/test/testutil"
+	"github.com/hirochachacha/go-smb2"
 )
+
+func TestIsRetryableSMBShareError(t *testing.T) {
+	if !isRetryableSMBShareError(&smb2.ResponseError{Code: statusNetworkNameDeleted}) {
+		t.Fatal("network name deleted should trigger SMB reconnect")
+	}
+	if isRetryableSMBShareError(errors.New("permission denied")) {
+		t.Fatal("permanent filesystem errors should not trigger SMB reconnect")
+	}
+	if !isRetryableSMBShareError(&net.OpError{
+		Op:  "read",
+		Net: "tcp",
+		Err: errors.New("software caused connection abort"),
+	}) {
+		t.Fatal("TCP connection abort should trigger SMB reconnect")
+	}
+}
+
+func TestRetryMkdirAllReconnectsAndRetriesDisconnectedShare(t *testing.T) {
+	mkdirCalls := 0
+	reconnectCalls := 0
+	err := retryMkdirAll(
+		"photos",
+		func() error {
+			mkdirCalls++
+			if mkdirCalls == 1 {
+				return &smb2.ResponseError{Code: statusNetworkNameDeleted}
+			}
+			return nil
+		},
+		func() error {
+			reconnectCalls++
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("retryMkdirAll failed after reconnect: %v", err)
+	}
+	if mkdirCalls != 2 || reconnectCalls != 1 {
+		t.Fatalf("got %d mkdir calls and %d reconnect calls, want 2 and 1", mkdirCalls, reconnectCalls)
+	}
+}
+
+func TestRetryMkdirAllDoesNotReconnectForPermanentErrors(t *testing.T) {
+	permissionErr := errors.New("permission denied")
+	reconnectCalls := 0
+	err := retryMkdirAll(
+		"photos",
+		func() error { return permissionErr },
+		func() error {
+			reconnectCalls++
+			return nil
+		},
+	)
+	if err != permissionErr {
+		t.Fatalf("got %v, want the original permission error", err)
+	}
+	if reconnectCalls != 0 {
+		t.Fatalf("got %d reconnect calls, want 0", reconnectCalls)
+	}
+}
+
+func TestRetryMkdirAllRetriesAfterRepeatedDisconnects(t *testing.T) {
+	mkdirCalls := 0
+	reconnectCalls := 0
+	err := retryMkdirAll(
+		"photos",
+		func() error {
+			mkdirCalls++
+			if mkdirCalls < 3 {
+				return &smb2.ResponseError{Code: statusNetworkNameDeleted}
+			}
+			return nil
+		},
+		func() error {
+			reconnectCalls++
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("retryMkdirAll failed after repeated reconnects: %v", err)
+	}
+	if mkdirCalls != 3 || reconnectCalls != 2 {
+		t.Fatalf("got %d mkdir calls and %d reconnect calls, want 3 and 2", mkdirCalls, reconnectCalls)
+	}
+}
+
+func TestRetryMkdirAllRetriesTransientReconnectFailure(t *testing.T) {
+	mkdirCalls := 0
+	reconnectCalls := 0
+	err := retryMkdirAll(
+		"photos",
+		func() error {
+			mkdirCalls++
+			if mkdirCalls == 1 {
+				return &smb2.ResponseError{Code: statusNetworkNameDeleted}
+			}
+			return nil
+		},
+		func() error {
+			reconnectCalls++
+			if reconnectCalls == 1 {
+				return &net.OpError{
+					Op:  "dial",
+					Net: "tcp",
+					Err: errors.New("software caused connection abort"),
+				}
+			}
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("retryMkdirAll failed after transient reconnect failure: %v", err)
+	}
+	if mkdirCalls != 2 || reconnectCalls != 2 {
+		t.Fatalf("got %d mkdir calls and %d reconnect calls, want 2 and 2", mkdirCalls, reconnectCalls)
+	}
+}
 
 // ========== Port completion 测试 ==========
 
@@ -54,7 +174,7 @@ func TestCheckConnFreshWithinTTL(t *testing.T) {
 
 func TestCheckConnExpiredWithoutShareNameReturnsConfigError(t *testing.T) {
 	s := &Smb{
-		lastConnTimestamp: 0, // 过期，触发 reconnect
+		lastConnTimestamp: 0,  // 过期，触发 reconnect
 		shareName:         "", // 空 shareName → Connect 拒绝
 	}
 	err := s.checkConn()
@@ -68,10 +188,10 @@ func TestCheckConnExpiredWithoutShareNameReturnsConfigError(t *testing.T) {
 
 func TestCheckConnExpiredWithBadAddrReturnsDialError(t *testing.T) {
 	s := &Smb{
-		lastConnTimestamp: 0,                // 过期
-		shareName:         "anything",        // 非空，通过 shareName 检查
-		addr:              "127.0.0.1:1",     // 无可达服务
-		username:          "test",            // 非空，通过 Dial 内部检查
+		lastConnTimestamp: 0,             // 过期
+		shareName:         "anything",    // 非空，通过 shareName 检查
+		addr:              "127.0.0.1:1", // 无可达服务
+		username:          "test",        // 非空，通过 Dial 内部检查
 		password:          "test",
 	}
 	err := s.checkConn()
@@ -398,10 +518,10 @@ type fakeFileInfo struct {
 
 type fakeFileMode uint32
 
-func (m fakeFileMode) IsDir() bool     { return false }
-func (m fakeFileMode) IsRegular() bool { return false }
+func (m fakeFileMode) IsDir() bool       { return false }
+func (m fakeFileMode) IsRegular() bool   { return false }
 func (m fakeFileMode) Perm() fs.FileMode { return fs.FileMode(m) }
-func (m fakeFileMode) String() string  { return "" }
+func (m fakeFileMode) String() string    { return "" }
 func (m fakeFileMode) Type() fs.FileMode { return fs.FileMode(m) }
 
 func (f *fakeFileInfo) Name() string       { return f.name }

@@ -19,7 +19,7 @@ import 'package:img_syncer/l10n/app_localizations.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('com.example.img_syncer/notifications');
+  const channel = MethodChannel('com.guevaraya.img_syncer/notifications');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -36,9 +36,7 @@ void main() {
   });
 
   group('LocalNotifier', () {
-    test(
-        '(a) succeeded > 0 时调用 sendLocalNotification 且参数形态正确',
-        () async {
+    test('(a) succeeded > 0 时调用 sendLocalNotification 且参数形态正确', () async {
       final calls = <MethodCall>[];
       messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
         calls.add(call);
@@ -49,9 +47,8 @@ void main() {
 
       await LocalNotifier.sendSyncCompleteNotification(succeeded: 5, failed: 0);
 
-      final sendCalls = calls
-          .where((c) => c.method == 'sendLocalNotification')
-          .toList();
+      final sendCalls =
+          calls.where((c) => c.method == 'sendLocalNotification').toList();
       expect(sendCalls.length, 1);
 
       final args = sendCalls.first.arguments as Map<Object?, Object?>;
@@ -69,9 +66,8 @@ void main() {
 
       await LocalNotifier.sendSyncCompleteNotification(succeeded: 0, failed: 3);
 
-      final sendCalls = calls
-          .where((c) => c.method == 'sendLocalNotification')
-          .toList();
+      final sendCalls =
+          calls.where((c) => c.method == 'sendLocalNotification').toList();
       expect(sendCalls, isEmpty);
     });
 

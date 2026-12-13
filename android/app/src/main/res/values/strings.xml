@@ -1,0 +1,7 @@
+<resources>
+    <string name="background_sync_notification_channel">Background sync</string>
+    <string name="background_sync_notification_title">Pho is syncing photos</string>
+    <string name="background_sync_notification_body">Preparing background sync</string>
+    <string name="background_sync_notification_progress">%1$d / %2$d synced, %3$d failed</string>
+    <string name="background_sync_notification_no_photos">No new photos to sync</string>
+</resources>

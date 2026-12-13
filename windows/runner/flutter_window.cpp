@@ -39,7 +39,7 @@ bool FlutterWindow::OnCreate() {
 
   // MethodChannel
   flutter::MethodChannel<> channel(
-      flutter_controller_->engine()->messenger(), "com.example.img_syncer/RunGrpcServer",
+      flutter_controller_->engine()->messenger(), "com.guevaraya.img_syncer/RunGrpcServer",
       &flutter::StandardMethodCodec::GetInstance());
   channel.SetMethodCallHandler(
       [](const flutter::MethodCall<>& call,

@@ -1,6 +1,7 @@
 package smb
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -18,6 +19,9 @@ import (
 )
 
 const smbConnTTL = 5 * time.Minute
+const statusNetworkNameDeleted uint32 = 0xC00000C9
+const smbReconnectMaxAttempts = 3
+const smbReconnectBackoff = 250 * time.Millisecond
 
 type Smb struct {
 	addr              string
@@ -184,7 +188,15 @@ func (s *Smb) Upload(path string, content io.ReadCloser, size int64, lastModifie
 		return fmt.Errorf("root path is empty")
 	}
 	fullPath := filepath.Join(s.rootPath, path)
-	if err := s.fs.MkdirAll(filepath.Dir(fullPath), 0755); err != nil {
+	dirPath := filepath.Dir(fullPath)
+	if err := retryMkdirAll(
+		dirPath,
+		func() error { return s.fs.MkdirAll(dirPath, 0755) },
+		func() error {
+			s.cleanLastConnTime()
+			return s.checkConn()
+		},
+	); err != nil {
 		s.cleanLastConnTime()
 		return err
 	}
@@ -197,6 +209,7 @@ func (s *Smb) Upload(path string, content io.ReadCloser, size int64, lastModifie
 	_, copyErr := io.Copy(f, content)
 	closeErr := f.Close()
 	if copyErr != nil {
+		s.cleanLastConnTime()
 		// 删除残缺文件，防止 FilterNotUploaded 按名匹配将其标记为已上传（issue #83/#82）
 		if rmErr := s.fs.Remove(fullPath); rmErr != nil {
 			log.Printf("remove partial file failed (non-fatal): %v", rmErr)
@@ -204,6 +217,7 @@ func (s *Smb) Upload(path string, content io.ReadCloser, size int64, lastModifie
 		return fmt.Errorf("copy error: %v", copyErr)
 	}
 	if closeErr != nil {
+		s.cleanLastConnTime()
 		return fmt.Errorf("close error: %v", closeErr)
 	}
 	if !lastModified.IsZero() {
@@ -215,6 +229,57 @@ func (s *Smb) Upload(path string, content io.ReadCloser, size int64, lastModifie
 	s.updateLastConnTime()
 
 	return nil
+}
+
+func retryMkdirAll(path string, mkdirAll func() error, reconnect func() error) error {
+	initialErr := mkdirAll()
+	if initialErr == nil || !isRetryableSMBShareError(initialErr) {
+		return initialErr
+	}
+
+	lastErr := initialErr
+	attempts := 0
+	for attempts < smbReconnectMaxAttempts {
+		attempts++
+		time.Sleep(time.Duration(attempts) * smbReconnectBackoff)
+		if reconnectErr := reconnect(); reconnectErr != nil {
+			lastErr = fmt.Errorf("SMB reconnect failed: %w", reconnectErr)
+			if !isRetryableSMBShareError(reconnectErr) {
+				break
+			}
+			continue
+		}
+
+		if retryErr := mkdirAll(); retryErr != nil {
+			lastErr = retryErr
+			if !isRetryableSMBShareError(retryErr) {
+				break
+			}
+			continue
+		}
+		return nil
+	}
+
+	return fmt.Errorf(
+		"mkdir %s failed after %d SMB reconnect attempts: %w (initial error: %v)",
+		path,
+		attempts,
+		lastErr,
+		initialErr,
+	)
+}
+
+func isRetryableSMBShareError(err error) bool {
+	var responseErr *smb2.ResponseError
+	if errors.As(err, &responseErr) && responseErr.Code == statusNetworkNameDeleted {
+		return true
+	}
+	var transportErr *smb2.TransportError
+	if errors.As(err, &transportErr) {
+		return true
+	}
+	var networkErr net.Error
+	return errors.As(err, &networkErr)
 }
 
 func (s *Smb) IsExist(path string) (bool, error) {
